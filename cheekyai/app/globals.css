@@ -3,120 +3,248 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme inline {
+/*
+ * ============================================================================
+ * TAILWIND CSS v4 THEME CONFIGURATION
+ * ============================================================================
+ * Tailwind v4 uses CSS-first configuration - NO tailwind.config.js needed!
+ * All theme colors are defined here and mapped to Tailwind utility classes
+ */
+
+@theme {
+  /* 
+   * Map CSS Variables to Tailwind Utilities
+   * These become usable as: bg-bg-main, text-text-main, border-accent-primary, etc.
+   */
+  --color-bg-main: var(--color-background-main);
+  --color-bg-container: var(--color-container-bg);
+  --color-text-main: var(--color-text-main);
+  --color-text-muted: var(--color-text-muted);
+  --color-accent-primary: var(--color-accent-primary);
+  --color-accent-secondary: var(--color-accent-secondary);
+  --color-bubble-user: var(--color-bubble-user);
+  --color-bubble-ai: var(--color-bubble-ai);
+  --color-input-bg: var(--color-input-background);
+  
+  /* Original Tailwind theme */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/*
+ * ============================================================================
+ * ROOT CSS VARIABLES - DEFAULT THEME (Cheeky & Bright)
+ * ============================================================================
+ * These are updated dynamically by ThemeProvider when theme changes
+ */
 :root {
+  /* MAIN BACKGROUND - The entire page canvas */
+  --color-background-main: #f9f0dc;
+  
+  /* CONTAINER BACKGROUND - Cards, Chat box, Sidebar, Header */
+  --color-container-bg: rgba(255, 255, 255, 0.8);
+  
+  /* TEXT COLORS */
+  --color-text-main: #c74f46;
+  --color-text-muted: rgba(199, 79, 70, 0.6);
+  
+  /* ACCENT COLORS - Buttons, highlights, active states */
+  --color-accent-primary: #ffd87d;
+  --color-accent-secondary: #c74f46;
+  
+  /* CHAT BUBBLE COLORS */
+  --color-bubble-user: #abcbd8;
+  --color-bubble-ai: #feb2c1;
+  
+  /* INPUT FIELDS */
+  --color-input-background: rgba(255, 215, 125, 0.3);
+
+  /* Tailwind defaults */
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/*
+ * ============================================================================
+ * THEME 2: ACADEMIC FOCUS
+ * ============================================================================
+ * Applied by ThemeProvider via JavaScript (document.documentElement.style.setProperty)
+ */
+.theme-academic-focus {
+  --color-background-main: #f0f8ff;
+  --color-container-bg: rgba(255, 255, 255, 0.9);
+  --color-text-main: #1a3a52;
+  --color-text-muted: rgba(26, 58, 82, 0.6);
+  --color-accent-primary: #4682b4;
+  --color-accent-secondary: #2c5f8d;
+  --color-bubble-user: #add8e6;
+  --color-bubble-ai: #e0f7fa;
+  --color-input-background: rgba(70, 130, 180, 0.15);
 }
 
+/*
+ * ============================================================================
+ * THEME 3: EVENING STUDY (Dark Mode)
+ * ============================================================================
+ */
+.theme-evening-study {
+  --color-background-main: #1a1a2e;
+  --color-container-bg: rgba(42, 42, 62, 0.85);
+  --color-text-main: #e9e4f5;
+  --color-text-muted: rgba(233, 228, 245, 0.6);
+  --color-accent-primary: #ffc777;
+  --color-accent-secondary: #ff9a56;
+  --color-bubble-user: #403d52;
+  --color-bubble-ai: #5b597c;
+  --color-input-background: rgba(255, 199, 119, 0.15);
+}
+
+/*
+ * ============================================================================
+ * BASE STYLES - Apply theme to body
+ * ============================================================================
+ */
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
   body {
-    @apply bg-background text-foreground;
+    background-color: var(--color-background-main);
+    color: var(--color-text-main);
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
 }
+
+/*
+ * ============================================================================
+ * CUSTOM UTILITY CLASSES
+ * ============================================================================
+ * These make the CSS variables usable as Tailwind classes
+ * 
+ * USAGE:
+ * <div className="bg-bg-main text-text-main border-accent-primary">
+ */
+@layer utilities {
+  /* BACKGROUNDS */
+  .bg-bg-main {
+    background-color: var(--color-background-main);
+  }
+  
+  .bg-bg-container {
+    background-color: var(--color-container-bg);
+  }
+  
+  .bg-input-bg {
+    background-color: var(--color-input-background);
+  }
+  
+  .bg-accent-primary {
+    background-color: var(--color-accent-primary);
+  }
+  
+  .bg-accent-secondary {
+    background-color: var(--color-accent-secondary);
+  }
+  
+  .bg-bubble-user {
+    background-color: var(--color-bubble-user);
+  }
+  
+  .bg-bubble-ai {
+    background-color: var(--color-bubble-ai);
+  }
+  
+  /* TEXT COLORS */
+  .text-text-main {
+    color: var(--color-text-main);
+  }
+  
+  .text-text-muted {
+    color: var(--color-text-muted);
+  }
+  
+  /* BORDERS */
+  .border-accent-primary {
+    border-color: var(--color-accent-primary);
+  }
+  
+  .border-accent-secondary {
+    border-color: var(--color-accent-secondary);
+  }
+  
+  .border-text-main {
+    border-color: var(--color-text-main);
+  }
+  
+  /* PLACEHOLDER TEXT */
+  .placeholder-text-muted::placeholder {
+    color: var(--color-text-muted);
+  }
+  
+  /* HOVER VARIANTS - Allow hover:bg-accent-primary, etc. */
+  .hover\:bg-accent-primary:hover {
+    background-color: var(--color-accent-primary);
+  }
+  
+  .hover\:bg-accent-secondary:hover {
+    background-color: var(--color-accent-secondary);
+  }
+  
+  .hover\:text-text-main:hover {
+    color: var(--color-text-main);
+  }
+}
+
+/*
+ * ============================================================================
+ * COMPLETE COLOR REFERENCE
+ * ============================================================================
+ * 
+ * DEFAULT (Cheeky & Bright):
+ *   background-main:    #f9f0dc (Warm cream)
+ *   container-bg:       rgba(255,255,255,0.8) (Semi-transparent white)
+ *   text-main:          #c74f46 (Coral red)
+ *   accent-primary:     #ffd87d (Sunny yellow)
+ *   accent-secondary:   #c74f46 (Coral red)
+ *   bubble-user:        #abcbd8 (Light blue)
+ *   bubble-ai:          #feb2c1 (Soft pink)
+ * 
+ * ACADEMIC FOCUS:
+ *   background-main:    #f0f8ff (Alice blue)
+ *   container-bg:       rgba(255,255,255,0.9) (Bright white)
+ *   text-main:          #1a3a52 (Navy)
+ *   accent-primary:     #4682b4 (Steel blue)
+ *   accent-secondary:   #2c5f8d (Dark blue)
+ *   bubble-user:        #add8e6 (Light blue)
+ *   bubble-ai:          #e0f7fa (Light cyan)
+ * 
+ * EVENING STUDY:
+ *   background-main:    #1a1a2e (Dark navy)
+ *   container-bg:       rgba(42,42,62,0.85) (Dark semi-transparent)
+ *   text-main:          #e9e4f5 (Off-white)
+ *   accent-primary:     #ffc777 (Soft orange)
+ *   accent-secondary:   #ff9a56 (Bright orange)
+ *   bubble-user:        #403d52 (Muted gray)
+ *   bubble-ai:          #5b597c (Muted indigo)
+ * 
+ * ============================================================================
+ * AVAILABLE TAILWIND UTILITY CLASSES:
+ * ============================================================================
+ * 
+ * Backgrounds:
+ *   bg-bg-main, bg-bg-container, bg-input-bg
+ *   bg-accent-primary, bg-accent-secondary
+ *   bg-bubble-user, bg-bubble-ai
+ * 
+ * Text:
+ *   text-text-main, text-text-muted
+ * 
+ * Borders:
+ *   border-accent-primary, border-accent-secondary, border-text-main
+ * 
+ * All support hover: and focus: variants!
+ */
