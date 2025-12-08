@@ -48,7 +48,7 @@ export default function ApiSetupPage() {
           {/* Page Title */}
           <div className="mb-8">
             <h1 className="text-4xl font-bold text-text-main mb-2 transition-colors duration-300">
-              Welcome to Cheeky.AI! 🤖
+              Welcome to Cheeky.AI!
             </h1>
             <p className="text-lg text-text-muted transition-colors duration-300">
               To get started, you'll need to configure your AI API key. 
