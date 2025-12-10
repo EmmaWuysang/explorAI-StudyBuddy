@@ -53,9 +53,9 @@ export async function POST(request: NextRequest) {
     // Validation
     if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {
       return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Prompt is required' 
+        {
+          success: false,
+          error: 'Prompt is required'
         },
         { status: 400 }
       );
@@ -69,8 +69,8 @@ export async function POST(request: NextRequest) {
 
     if (!apiKey) {
       return NextResponse.json(
-        { 
-          success: false, 
+        {
+          success: false,
           error: 'API key not configured. Please set up your API key first.',
           needsApiKey: true
         },
@@ -110,152 +110,138 @@ Example responses:
       content: prompt
     });
 
-    // Detect which AI provider based on API key format
-    const isAnthropic = apiKey.startsWith('sk-ant-');
-    const isOpenAI = apiKey.startsWith('sk-') && !apiKey.startsWith('sk-ant-');
+    // Detect if valid Gemini key
     const isGemini = apiKey.startsWith('AIza');
-    
-    console.log(`[AI] Detected provider: ${isAnthropic ? 'Anthropic/Claude' : isOpenAI ? 'OpenAI' : isGemini ? 'Google Gemini' : 'Unknown'}`);
-    
+
+    if (!isGemini) {
+      console.error('[AI] Invalid API Key format for Gemini');
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Invalid API Key configuration. This application currently supports Google Gemini only.',
+          needsApiKey: true
+        },
+        { status: 401 }
+      );
+    }
+
+    console.log('[AI] Detected provider: Google Gemini');
+
     try {
       let aiResponse;
       let assistantMessage: string | undefined;
 
-      if (isAnthropic) {
-        // ===== ANTHROPIC CLAUDE API =====
-        console.log('[AI] Using Anthropic Claude API...');
-        
-        // Claude uses a different message format - system prompt is separate
-        const claudeMessages = messages
-          .filter(m => m.role !== 'system')
-          .map(m => ({
-            role: m.role as 'user' | 'assistant',
-            content: m.content
-          }));
-        
-        aiResponse = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': apiKey,
-            'anthropic-version': '2023-06-01'
-          },
-          body: JSON.stringify({
-            model: 'claude-3-haiku-20240307', // Fast and cheap, good for chat
-            max_tokens: 1024,
-            system: systemPrompt || defaultSystemPrompt, // System prompt goes here for Claude
-            messages: claudeMessages,
-          }),
-        });
+      // ===== GOOGLE GEMINI API =====
+      // Ensure key is clean
+      const cleanKey = apiKey.trim();
+      const model = 'gemini-2.5-pro';
+      // Usage of 'gemini-2.5-flash' as requested by user based on available models list
+      const stableModel = 'gemini-2.5-flash';
 
-        if (!aiResponse.ok) {
-          const errorData = await aiResponse.json().catch(() => ({}));
-          console.error('Claude API Error:', errorData);
-          
-          let errorMessage = 'Failed to get response from Claude';
-          if (aiResponse.status === 401) {
-            errorMessage = 'Invalid Anthropic API key. Check your key at console.anthropic.com';
-          } else if (aiResponse.status === 429) {
-            errorMessage = 'Rate limit exceeded. Wait a moment and try again.';
-          } else if (errorData.error?.message) {
-            errorMessage = errorData.error.message;
-          }
-          
-          return NextResponse.json(
-            { success: false, error: errorMessage, details: errorData },
-            { status: aiResponse.status }
-          );
+      console.log(`[AI] Using Google Gemini API (${stableModel})...`);
+
+      let geminiContents = [];
+      let stringifiedSystemPrompt = systemPrompt || defaultSystemPrompt;
+
+      // 1. Filter out system messages
+      let cleanMessages = messages.filter(m => m.role !== 'system');
+
+      // 2. Ensure alternating turns (User -> Model -> User -> Model)
+      // Merge consecutive messages from the same role
+      const consolidatedMessages: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
+
+      // Handle system prompt by prepending to the first user message
+      let systemPromptAdded = false;
+
+      for (const msg of cleanMessages) {
+        const role = msg.role === 'assistant' ? 'model' : 'user';
+        const text = msg.content;
+
+        if (consolidatedMessages.length > 0 && consolidatedMessages[consolidatedMessages.length - 1].role === role) {
+          // Merge with previous message
+          consolidatedMessages[consolidatedMessages.length - 1].parts[0].text += `\n\n${text}`;
+        } else {
+          // New message
+          consolidatedMessages.push({
+            role,
+            parts: [{ text }]
+          });
         }
-
-        const claudeData = await aiResponse.json();
-        assistantMessage = claudeData.content?.[0]?.text;
-        
-        console.log('[AI] Claude response received successfully');
-
-      } else if (isOpenAI || (!isAnthropic && !isGemini)) {
-        // ===== OPENAI API (Default) =====
-        console.log('[AI] Using OpenAI API...');
-        
-        aiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            model: 'gpt-3.5-turbo',
-            messages: messages,
-            temperature: 0.8,
-            max_tokens: 500,
-            presence_penalty: 0.6,
-            frequency_penalty: 0.3,
-          }),
-        });
-
-        if (!aiResponse.ok) {
-          const errorData = await aiResponse.json().catch(() => ({}));
-          console.error('OpenAI API Error:', errorData);
-          
-          let errorMessage = 'Failed to get response from OpenAI';
-          if (aiResponse.status === 401) {
-            errorMessage = 'Invalid OpenAI API key. Check your key at platform.openai.com';
-          } else if (aiResponse.status === 429) {
-            errorMessage = 'Rate limit exceeded or no credits. Check your OpenAI account.';
-          } else if (errorData.error?.message) {
-            errorMessage = errorData.error.message;
-          }
-          
-          return NextResponse.json(
-            { success: false, error: errorMessage, details: errorData },
-            { status: aiResponse.status }
-          );
-        }
-
-        const openaiData = await aiResponse.json();
-        assistantMessage = openaiData.choices?.[0]?.message?.content;
-        
-        console.log('[AI] OpenAI response received successfully');
-
-      } else if (isGemini) {
-        // ===== GOOGLE GEMINI API =====
-        console.log('[AI] Using Google Gemini API...');
-        
-        // Gemini has a different format
-        const geminiMessages = messages.map(m => ({
-          role: m.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: m.content }]
-        }));
-        
-        aiResponse = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: geminiMessages,
-              generationConfig: {
-                temperature: 0.8,
-                maxOutputTokens: 500,
-              },
-            }),
-          }
-        );
-
-        if (!aiResponse.ok) {
-          const errorData = await aiResponse.json().catch(() => ({}));
-          console.error('Gemini API Error:', errorData);
-          
-          return NextResponse.json(
-            { success: false, error: 'Failed to get response from Gemini', details: errorData },
-            { status: aiResponse.status }
-          );
-        }
-
-        const geminiData = await aiResponse.json();
-        assistantMessage = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
-        
-        console.log('[AI] Gemini response received successfully');
       }
+
+      // Ensure the FIRST message contains the system prompt (if it's a user message)
+      if (consolidatedMessages.length > 0 && consolidatedMessages[0].role === 'user') {
+        consolidatedMessages[0].parts[0].text = `${stringifiedSystemPrompt}\n\n---\n\n${consolidatedMessages[0].parts[0].text}`;
+        systemPromptAdded = true;
+      } else if (consolidatedMessages.length === 0 || consolidatedMessages[0].role === 'model') {
+        // If no messages or first is model, prepend a user message with system prompt
+        consolidatedMessages.unshift({
+          role: 'user',
+          parts: [{ text: stringifiedSystemPrompt }]
+        });
+        systemPromptAdded = true;
+      }
+
+      // 3. Ensure the LAST message is from the user (Gemini requires this)
+      // If the last message is from the model, we must apparently error or simply not send?
+      // Actually, for chat, the last message SHOULD be user (the prompt we just added).
+      // But if history ended with user, and we added user prompt, we merged them. So last is user.
+      // If history ended with model, and we added user prompt, last is user.
+      // So last message should practically always be user.
+
+      aiResponse = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${stableModel}:generateContent?key=${cleanKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: consolidatedMessages,
+            generationConfig: {
+              temperature: 0.8,
+              maxOutputTokens: 1000,
+            },
+          }),
+        }
+      );
+
+      if (!aiResponse.ok) {
+        const errorData = await aiResponse.json().catch(() => ({}));
+        console.error('Gemini API Error:', JSON.stringify(errorData, null, 2));
+
+        let detailedMsg = 'Failed to get response from Gemini';
+        if (errorData.error) {
+          detailedMsg = `${errorData.error.message} (Code: ${errorData.error.code})`;
+        }
+
+        // Debugging: If model not found, try to list available models
+        let availableModels = [];
+        if (aiResponse.status === 404) {
+          try {
+            console.log('[AI] Model not found. Attempting to list available models...');
+            const listResponse = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models?key=${cleanKey}`
+            );
+            const listData = await listResponse.json();
+            if (listData.models) {
+              availableModels = listData.models.map((m: any) => m.name.replace('models/', ''));
+              console.log('[AI] Available models:', availableModels);
+              detailedMsg += ` - AVAILABLE MODELS: ${availableModels.join(', ')}`;
+            }
+          } catch (listError) {
+            console.error('[AI] Failed to list models:', listError);
+          }
+        }
+
+        return NextResponse.json(
+          { success: false, error: detailedMsg, details: errorData, availableModels },
+          { status: aiResponse.status }
+        );
+      }
+
+      const geminiData = await aiResponse.json();
+      assistantMessage = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      console.log('[AI] Gemini response received successfully');
 
       if (!assistantMessage) {
         return NextResponse.json(
@@ -272,10 +258,10 @@ Example responses:
 
     } catch (aiError) {
       console.error('Error calling AI API:', aiError);
-      
+
       return NextResponse.json(
-        { 
-          success: false, 
+        {
+          success: false,
           error: 'Failed to connect to AI service.',
           message: aiError instanceof Error ? aiError.message : 'Unknown error'
         },
@@ -286,9 +272,9 @@ Example responses:
   } catch (error) {
     console.error('Error in POST /api/ai-chat:', error);
     return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Internal server error' 
+      {
+        success: false,
+        error: 'Internal server error'
       },
       { status: 500 }
     );
@@ -301,7 +287,7 @@ Example responses:
  */
 export async function GET() {
   return NextResponse.json(
-    { 
+    {
       success: true,
       message: 'AI Chat API is running',
       endpoints: {

@@ -71,19 +71,9 @@ export default function Header({ isCalendarMinimized, onToggleCalendar }: Header
           ))}
         </div>
 
-        {/* Right side: API Key Setup Button */}
+        {/* Right side: API Key Setup Button - REMOVED */}
         <div className="flex items-center gap-2">
-          <Link
-            href="/api-setup"
-            className="flex items-center gap-2 px-4 py-2 bg-accent-1/20 
-                       hover:bg-accent-2/30 rounded-xl transition-all duration-200 
-                       hover:scale-105 hover:shadow-md border border-accent-1/30
-                       text-text font-medium group"
-            aria-label="API Key Setup"
-          >
-            <Key size={18} className="group-hover:rotate-12 transition-transform duration-200" />
-            <span className="hidden lg:inline text-sm">API Setup</span>
-          </Link>
+          {/* Placeholder for future buttons if needed */}
         </div>
 
         {/* Mobile Menu Dropdown */}
@@ -102,20 +92,9 @@ export default function Header({ isCalendarMinimized, onToggleCalendar }: Header
                   {item.name}
                 </Link>
               ))}
-              
-              {/* API Key Setup in mobile menu */}
-              <Link
-                href="/api-setup"
-                onClick={() => setIsMenuOpen(false)}
-                className="text-text text-lg font-semibold 
-                           hover:scale-105 hover:bg-accent-1/20
-                           transition-all duration-200 py-2 px-3 rounded-lg
-                           flex items-center gap-2"
-              >
-                <Key size={20} />
-                <span>API Key Setup</span>
-              </Link>
-              
+
+
+
               {/* Minimize/Maximize in mobile menu */}
               <button
                 onClick={() => {

@@ -20,9 +20,9 @@ export default function Chat() {
   const router = useRouter();
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<Message[]>([
-    { 
-      id: 1, 
-      text: "*Hello!* Let's not waste time. What is it you're struggling with _this time_?", 
+    {
+      id: 1,
+      text: "*Hello!* Let's not waste time. What is it you're struggling with _this time_?",
       isUser: false,
       sender: 'cheeky',
       fontClass: 'font-sans'
@@ -32,62 +32,22 @@ export default function Chat() {
   const [showFileUploader, setShowFileUploader] = useState(false);
   const [currentFont, setCurrentFont] = useState('font-sans');
   const [conversationId] = useState<string>(`conv-${Date.now()}`);
-  const [apiKeyConfigured, setApiKeyConfigured] = useState<boolean | null>(null);
+  // State for error handling
   const [error, setError] = useState<string | null>(null);
+
+  // Refs for UI management
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Check if API key is configured on mount
-  useEffect(() => {
-    const checkApiKey = async () => {
-      try {
-        console.log('[Chat] Checking API key status...');
-        const response = await fetch('/api/keys');
-        const data = await response.json();
-        console.log('[Chat] API key check result:', data);
-        setApiKeyConfigured(data.hasKey);
-        
-        if (!data.hasKey) {
-          console.warn('[Chat] No API key found!');
-        }
-      } catch (error) {
-        console.error('[Chat] Error checking API key:', error);
-        setApiKeyConfigured(false);
-      }
-    };
-    checkApiKey();
-  }, []);
-  
-  // Function to manually refresh API key status
-  const refreshApiKeyStatus = async () => {
-    try {
-      console.log('[Chat] Manually refreshing API key status...');
-      const response = await fetch('/api/keys');
-      const data = await response.json();
-      console.log('[Chat] Refresh result:', data);
-      setApiKeyConfigured(data.hasKey);
-      setError(null);
-      
-      if (data.hasKey) {
-        alert('✅ API key detected! You can start chatting now.');
-      } else {
-        alert('⚠️ No API key found. Please set it up.');
-      }
-    } catch (error) {
-      console.error('[Chat] Error refreshing API key:', error);
-      setApiKeyConfigured(false);
-    }
-  };
-
   const handleFormat = (format: 'bold' | 'italic' | 'underline') => {
     if (!inputRef.current) return;
-    
+
     const start = inputRef.current.selectionStart || 0;
     const end = inputRef.current.selectionEnd || 0;
-    
+
     const { newText, newCursorPos } = insertFormatting(message, start, end, format);
     setMessage(newText);
-    
+
     // Restore cursor position
     setTimeout(() => {
       if (inputRef.current) {
@@ -125,33 +85,11 @@ export default function Chat() {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!message.trim()) return;
 
     // Clear any previous errors
     setError(null);
-
-    // Check if API key is configured
-    if (apiKeyConfigured === false) {
-      console.error('[Chat] Cannot send message - API key not configured');
-      setError('Please configure your API key first!');
-      setTimeout(() => router.push('/api-setup'), 1500);
-      return;
-    }
-    
-    // Double-check by calling the API
-    console.log('[Chat] Verifying API key before sending message...');
-    const keyCheckResponse = await fetch('/api/keys');
-    const keyCheckData = await keyCheckResponse.json();
-    console.log('[Chat] Key verification result:', keyCheckData);
-    
-    if (!keyCheckData.hasKey) {
-      console.error('[Chat] API key check failed - key not found on server');
-      setError('API key not found. Please set it up again.');
-      setApiKeyConfigured(false);
-      setTimeout(() => router.push('/api-setup'), 1500);
-      return;
-    }
 
     // Add user message to UI
     const userMessage: Message = {
@@ -160,7 +98,7 @@ export default function Chat() {
       isUser: true,
       fontClass: currentFont,
     };
-    
+
     setMessages(prev => [...prev, userMessage]);
     const userPrompt = message; // Save before clearing
     setMessage('');
@@ -207,7 +145,7 @@ export default function Chat() {
           sender: 'cheeky',
           fontClass: 'font-sans',
         };
-        
+
         setMessages(prev => [...prev, aiMessage]);
 
         // Save AI message to database
@@ -225,25 +163,23 @@ export default function Chat() {
 
       } else if (aiData.needsApiKey) {
         // User needs to configure API key
-        setApiKeyConfigured(false);
-        setError('API key not configured. Redirecting to setup...');
-        setTimeout(() => router.push('/api-setup'), 1500);
+        setError('System configuration error: API key missing on server.');
       } else {
         // Handle error with detailed message
         console.error('AI error:', aiData);
         const errorMsg = aiData.error || 'Failed to get response from AI';
         setError(errorMsg);
-        
+
         // Show specific error in chat
         let cheekyErrorMsg = "*Oops!* I'm having trouble responding right now. ";
         if (errorMsg.includes('Invalid API key')) {
-          cheekyErrorMsg += "Looks like your API key isn't working. _Double-check it_ in the API Setup.";
+          cheekyErrorMsg += "My internal connections are a bit loosely wired. Please tell the admin to check the server logs.";
         } else if (errorMsg.includes('Rate limit') || errorMsg.includes('credits')) {
-          cheekyErrorMsg += "You've hit a rate limit or run out of credits. Check your API account.";
+          cheekyErrorMsg += "I'm a bit overwhelmed right now. Give me a moment.";
         } else {
           cheekyErrorMsg += "My circuits might be crossed. Try again?";
         }
-        
+
         setMessages(prev => [...prev, {
           id: prev.length + 1,
           text: cheekyErrorMsg,
@@ -256,7 +192,7 @@ export default function Chat() {
     } catch (error) {
       console.error('Error sending message:', error);
       setError('Network error. Please check your connection.');
-      
+
       // Show error message from Cheeky
       setMessages(prev => [...prev, {
         id: prev.length + 1,
@@ -272,45 +208,6 @@ export default function Chat() {
 
   return (
     <div className="bg-bg-container backdrop-blur-sm rounded-3xl shadow-lg p-6 flex flex-col h-full min-h-[400px] lg:min-h-[500px] border-2 border-accent-primary/30 transition-all duration-300">
-      {/* API Key Warning Banner */}
-      {apiKeyConfigured === false && (
-        <div className="mb-4 p-4 bg-yellow-500/10 border-2 border-yellow-500/30 rounded-2xl flex items-start gap-3 transition-all duration-300">
-          <AlertCircle className="text-yellow-500 flex-shrink-0 mt-0.5" size={20} />
-          <div className="flex-1">
-            <p className="text-yellow-500 font-semibold mb-1">
-              API Key Not Configured
-            </p>
-            <p className="text-yellow-500/80 text-sm mb-2">
-              I need an API key to chat with you. Set it up to unlock my full potential!
-            </p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => router.push('/api-setup')}
-                className="px-4 py-2 bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-500/40 rounded-xl font-medium text-yellow-500 transition-all duration-200 text-sm"
-              >
-                Set Up API Key
-              </button>
-              <button
-                onClick={refreshApiKeyStatus}
-                className="px-4 py-2 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 rounded-xl font-medium text-blue-500 transition-all duration-200 text-sm"
-              >
-                🔄 Refresh Status
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      
-      {/* API Key Configured - Success Banner */}
-      {apiKeyConfigured === true && (
-        <div className="mb-4 p-3 bg-green-500/10 border-2 border-green-500/30 rounded-2xl flex items-center gap-3 transition-all duration-300">
-          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-          <p className="text-green-500 font-medium text-sm">
-            ✅ API Key Configured - Ready to chat!
-          </p>
-        </div>
-      )}
-
       {/* Error Message */}
       {error && (
         <div className="mb-4 p-4 bg-red-500/10 border-2 border-red-500/30 rounded-2xl flex items-start gap-3 transition-all duration-300">
@@ -324,15 +221,15 @@ export default function Chat() {
       {/* Messages Area */}
       <div className="flex-1 overflow-y-auto mb-4 pr-2">
         {messages.map((msg) => (
-          <MessageBubble 
-            key={msg.id} 
-            message={msg.text} 
+          <MessageBubble
+            key={msg.id}
+            message={msg.text}
             isUser={msg.isUser}
             sender={msg.sender}
             fontClass={msg.fontClass}
           />
         ))}
-        
+
         {/* Typing Indicator */}
         {isTyping && (
           <div className="flex items-start gap-3 mb-4">
@@ -356,7 +253,7 @@ export default function Chat() {
             </div>
           </div>
         )}
-        
+
         <div ref={messagesEndRef} />
       </div>
 
@@ -368,7 +265,7 @@ export default function Chat() {
       )}
 
       {/* Formatting Toolbar */}
-      <FormattingToolbar 
+      <FormattingToolbar
         onFormat={handleFormat}
         onFontChange={handleFontChange}
       />
@@ -383,21 +280,20 @@ export default function Chat() {
           placeholder="Type a message... try to impress me."
           className={`w-full bg-input-bg rounded-3xl px-6 py-4 pl-14 pr-16 text-text-main placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent-secondary shadow-md font-medium transition-all duration-300 ${currentFont}`}
         />
-        
+
         {/* File Attachment Button */}
         <button
           type="button"
           onClick={() => setShowFileUploader(!showFileUploader)}
-          className={`absolute left-3 top-1/2 -translate-y-1/2 rounded-full p-2 transition-all duration-300 ${
-            showFileUploader 
-              ? 'bg-accent-secondary text-white' 
-              : 'text-text-main hover:bg-accent-primary/40'
-          }`}
+          className={`absolute left-3 top-1/2 -translate-y-1/2 rounded-full p-2 transition-all duration-300 ${showFileUploader
+            ? 'bg-accent-secondary text-white'
+            : 'text-text-main hover:bg-accent-primary/40'
+            }`}
           aria-label="Attach file"
         >
           <Paperclip size={20} />
         </button>
-        
+
         {/* Send Button */}
         <button
           type="submit"

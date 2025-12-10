@@ -110,20 +110,20 @@ export async function saveApiKey(userId: string, key: string): Promise<boolean> 
   try {
     // Read existing keys
     const apiKeys = readJsonFile<Record<string, string>>(API_KEYS_FILE, {});
-    
+
     // Save the key
     apiKeys[userId] = key;
-    
+
     // Write back to file
     const success = writeJsonFile(API_KEYS_FILE, apiKeys);
-    
+
     if (success) {
       console.log(`[DB] ✅ API key saved for user: ${userId}`);
       console.log(`[DB] Key length: ${key.length}, starts with: ${key.slice(0, 10)}...`);
       console.log(`[DB] Saved to file: ${API_KEYS_FILE}`);
       logStorageState();
     }
-    
+
     return success;
   } catch (error) {
     console.error('[DB] Error saving API key:', error);
@@ -141,11 +141,28 @@ export async function saveApiKey(userId: string, key: string): Promise<boolean> 
  */
 export async function getApiKey(userId: string): Promise<string | null> {
   try {
-    // Read from file
+    // Priority 1: Server-side environment variable (most secure)
+    if (process.env.AI_API_KEY) {
+      let key = process.env.AI_API_KEY.trim();
+
+      // Remove surrounding quotes if present (common .env issue)
+      if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+        key = key.slice(1, -1);
+      }
+
+      if (key) {
+        console.log(`[DB] Using server-side environment variable API key (Length: ${key.length})`);
+        return key;
+      }
+    }
+
+    // Priority 2: Read from file (legacy/dev support)
     const apiKeys = readJsonFile<Record<string, string>>(API_KEYS_FILE, {});
-    
+
+    // ... rest of function
+
     const key = apiKeys[userId] || null;
-    
+
     console.log(`[DB] API key retrieved for user: ${userId} - ${key ? '✅ Found' : '❌ Not found'}`);
     if (key) {
       console.log(`[DB] Retrieved key length: ${key.length}, starts with: ${key.slice(0, 10)}...`);
@@ -170,17 +187,17 @@ export async function getApiKey(userId: string): Promise<string | null> {
  * TODO: Add message validation
  */
 export async function saveChatMessage(
-  userId: string, 
+  userId: string,
   message: Omit<ChatMessage, 'id' | 'userId' | 'timestamp'>
 ): Promise<ChatMessage> {
   try {
     // Read from file
     const allConversations = readJsonFile<Record<string, Conversation[]>>(CONVERSATIONS_FILE, {});
     const conversations = allConversations[userId] || [];
-    
+
     // Find or create conversation
     let conversation = conversations.find(c => c.id === message.conversationId);
-    
+
     if (!conversation) {
       conversation = {
         id: message.conversationId,
@@ -193,7 +210,7 @@ export async function saveChatMessage(
       };
       conversations.push(conversation);
     }
-    
+
     // Create the full message object
     const fullMessage: ChatMessage = {
       id: `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -201,16 +218,16 @@ export async function saveChatMessage(
       timestamp: new Date(),
       ...message,
     };
-    
+
     // Add message to conversation
     conversation.messages.push(fullMessage);
     conversation.lastMessage = message.text;
     conversation.updatedAt = new Date();
-    
+
     // Save to file
     allConversations[userId] = conversations;
     writeJsonFile(CONVERSATIONS_FILE, allConversations);
-    
+
     console.log(`[DB] Message saved for user: ${userId}, conversation: ${message.conversationId}`);
     return fullMessage;
   } catch (error) {
@@ -233,12 +250,12 @@ export async function getChatConversations(userId: string): Promise<Conversation
     // Read from file
     const allConversations = readJsonFile<Record<string, Conversation[]>>(CONVERSATIONS_FILE, {});
     const conversations = allConversations[userId] || [];
-    
+
     // Sort by most recent first
     const sorted = [...conversations].sort(
       (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
     );
-    
+
     console.log(`[DB] Retrieved ${sorted.length} conversations for user: ${userId}`);
     return sorted;
   } catch (error) {
@@ -265,7 +282,7 @@ export async function saveStudyGoal(
     // Read from file
     const allGoals = readJsonFile<Record<string, StudyGoal[]>>(GOALS_FILE, {});
     const goals = allGoals[userId] || [];
-    
+
     const fullGoal: StudyGoal = {
       id: `goal-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       userId,
@@ -273,11 +290,11 @@ export async function saveStudyGoal(
       updatedAt: new Date(),
       ...goal,
     };
-    
+
     goals.push(fullGoal);
     allGoals[userId] = goals;
     writeJsonFile(GOALS_FILE, allGoals);
-    
+
     console.log(`[DB] Goal saved for user: ${userId}, goal: ${fullGoal.title}`);
     return fullGoal;
   } catch (error) {
@@ -300,12 +317,12 @@ export async function getStudyGoals(userId: string): Promise<StudyGoal[]> {
     // Read from file
     const allGoals = readJsonFile<Record<string, StudyGoal[]>>(GOALS_FILE, {});
     const goals = allGoals[userId] || [];
-    
+
     // Sort by target date (nearest first)
     const sorted = [...goals].sort(
       (a, b) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime()
     );
-    
+
     console.log(`[DB] Retrieved ${sorted.length} goals for user: ${userId}`);
     return sorted;
   } catch (error) {
@@ -332,21 +349,21 @@ export async function updateStudyGoal(
     const allGoals = readJsonFile<Record<string, StudyGoal[]>>(GOALS_FILE, {});
     const goals = allGoals[userId] || [];
     const goalIndex = goals.findIndex(g => g.id === goalId);
-    
+
     if (goalIndex === -1) {
       console.log(`[DB] Goal not found: ${goalId}`);
       return null;
     }
-    
+
     goals[goalIndex] = {
       ...goals[goalIndex],
       ...updates,
       updatedAt: new Date(),
     };
-    
+
     allGoals[userId] = goals;
     writeJsonFile(GOALS_FILE, allGoals);
-    
+
     console.log(`[DB] Goal updated for user: ${userId}, goal: ${goalId}`);
     return goals[goalIndex];
   } catch (error) {
@@ -368,15 +385,15 @@ export async function deleteStudyGoal(userId: string, goalId: string): Promise<b
     const allGoals = readJsonFile<Record<string, StudyGoal[]>>(GOALS_FILE, {});
     const goals = allGoals[userId] || [];
     const filteredGoals = goals.filter(g => g.id !== goalId);
-    
+
     if (goals.length === filteredGoals.length) {
       console.log(`[DB] Goal not found for deletion: ${goalId}`);
       return false;
     }
-    
+
     allGoals[userId] = filteredGoals;
     writeJsonFile(GOALS_FILE, allGoals);
-    
+
     console.log(`[DB] Goal deleted for user: ${userId}, goal: ${goalId}`);
     return true;
   } catch (error) {

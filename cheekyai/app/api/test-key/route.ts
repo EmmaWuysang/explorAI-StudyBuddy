@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
 
     if (!apiKey) {
       return NextResponse.json(
-        { 
+        {
           success: false,
           configured: false,
           message: 'No API key found. Please configure your key at /api-setup'
@@ -35,20 +35,14 @@ export async function GET(request: NextRequest) {
     // Return info about the key without exposing it
     const keyInfo = {
       configured: true,
-      provider: apiKey.startsWith('sk-') ? 'OpenAI' : 
-                apiKey.startsWith('sk-ant-') ? 'Anthropic/Claude' :
-                'Unknown',
+      provider: apiKey.startsWith('AIza') ? 'Google Gemini' : 'Unknown / Invalid',
       prefix: apiKey.slice(0, 7) + '...',
       length: apiKey.length,
-      isValidFormat: apiKey.length > 20 && (
-        apiKey.startsWith('sk-') || 
-        apiKey.startsWith('sk-ant-') ||
-        apiKey.startsWith('AIza')
-      )
+      isValidFormat: apiKey.length > 20 && apiKey.startsWith('AIza')
     };
 
     return NextResponse.json(
-      { 
+      {
         success: true,
         ...keyInfo,
         message: 'API key is configured',
@@ -60,9 +54,9 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Error testing API key:', error);
     return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Internal server error' 
+      {
+        success: false,
+        error: 'Internal server error'
       },
       { status: 500 }
     );
